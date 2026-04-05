@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AL West Standings — April 1, 2026</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; overflow: hidden; background: #0b1120; }
+        body { display: flex; align-items: center; justify-content: center; }
+
+        .viewport-container {
+            width: 100%; max-width: 100vw; aspect-ratio: 16 / 9;
+            max-height: 100vh; position: relative; overflow: hidden;
+        }
+        .design-surface {
+            width: 1920px; height: 1080px; position: absolute; top: 0; left: 0;
+            transform-origin: top left;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #e0e0e0; padding: 50px 80px;
+            display: flex; flex-direction: column;
+            background: linear-gradient(160deg, #0b1120 0%, #0d1a2d 40%, #111f35 100%);
+        }
+
+        /* Header */
+        .header { display: flex; align-items: center; gap: 24px; margin-bottom: 12px; }
+        .astros-logo {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: linear-gradient(135deg, #002d62, #eb6e1f);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 38px; font-weight: 900; color: #fff;
+            border: 3px solid #eb6e1f;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .header-text h1 {
+            font-size: 48px; font-weight: 800; color: #eb6e1f;
+            letter-spacing: -1px;
+        }
+        .header-text .date {
+            font-size: 20px; color: #7a8ba3; margin-top: 2px;
+        }
+        .divider {
+            height: 3px; background: linear-gradient(90deg, #eb6e1f 0%, #002d62 50%, transparent 100%);
+            margin: 18px 0 30px 0; border-radius: 2px;
+        }
+
+        /* Standings Table */
+        .standings-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .standings-table thead th {
+            font-size: 16px; color: #7a8ba3; text-transform: uppercase;
+            letter-spacing: 1.5px; padding: 0 20px 12px 20px; text-align: left;
+            border-bottom: 2px solid rgba(255,255,255,0.08);
+        }
+        .standings-table thead th:not(:first-child) { text-align: center; }
+        .standings-table tbody tr {
+            background: rgba(255,255,255,0.03); border-radius: 12px; transition: background 0.2s;
+        }
+        .standings-table tbody tr:hover { background: rgba(255,255,255,0.06); }
+        .standings-table tbody tr.astros-row {
+            background: rgba(235, 110, 31, 0.1);
+            box-shadow: inset 0 0 0 2px rgba(235, 110, 31, 0.3);
+        }
+        .standings-table td {
+            padding: 20px 20px; font-size: 22px; vertical-align: middle;
+        }
+        .standings-table td:not(:first-child) { text-align: center; }
+
+        .team-cell { display: flex; align-items: center; gap: 18px; }
+        .rank { font-size: 28px; font-weight: 800; color: #7a8ba3; width: 36px; text-align: center; }
+        .astros-row .rank { color: #eb6e1f; }
+        .team-dot {
+            width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 700; color: #fff;
+            flex-shrink: 0;
+        }
+        .team-name { font-size: 24px; font-weight: 600; }
+        .astros-row .team-name { color: #eb6e1f; }
+
+        .wins { color: #4caf50; font-weight: 700; }
+        .losses { color: #ef5350; font-weight: 700; }
+        .pct { color: #e0e0e0; font-weight: 600; }
+        .gb { color: #7a8ba3; }
+        .gb-leader { color: #ffd740; font-weight: 700; }
+        .streak-w { color: #4caf50; font-weight: 600; }
+        .streak-l { color: #ef5350; font-weight: 600; }
+
+        /* Stats Panel */
+        .bottom-section { display: flex; gap: 30px; margin-top: auto; }
+        .info-card {
+            flex: 1; background: rgba(255,255,255,0.03);
+            border: 2px solid rgba(255,255,255,0.06);
+            border-radius: 16px; padding: 24px 28px;
+        }
+        .info-card h3 { font-size: 18px; color: #eb6e1f; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        .info-card p { font-size: 17px; color: #b0bec5; line-height: 1.7; }
+        .stat-highlight { color: #ffd740; font-weight: 700; }
+
+        .footer {
+            text-align: center; color: #455a6e; font-size: 14px;
+            padding-top: 16px; margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="viewport-container" id="viewportContainer">
+        <div class="design-surface" id="designSurface">
+
+            <div class="header">
+                <div class="astros-logo">H</div>
+                <div class="header-text">
+                    <h1>AL West Standings</h1>
+                    <div class="date">April 1, 2026 — Week 1</div>
+                </div>
+            </div>
+            <div class="divider"></div>
+
+            <table class="standings-table">
+                <thead>
+                    <tr>
+                        <th>Team</th>
+                        <th>W</th>
+                        <th>L</th>
+                        <th>PCT</th>
+                        <th>GB</th>
+                        <th>Streak</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><div class="team-cell">
+                            <span class="rank">1</span>
+                            <div class="team-dot" style="background: #003278;">TEX</div>
+                            <span class="team-name">Texas Rangers</span>
+                        </div></td>
+                        <td class="wins">4</td>
+                        <td class="losses">1</td>
+                        <td class="pct">.800</td>
+                        <td class="gb-leader">—</td>
+                        <td class="streak-w">W3</td>
+                    </tr>
+                    <tr class="astros-row">
+                        <td><div class="team-cell">
+                            <span class="rank">2</span>
+                            <div class="team-dot" style="background: #eb6e1f;">HOU</div>
+                            <span class="team-name">Houston Astros</span>
+                        </div></td>
+                        <td class="wins">3</td>
+                        <td class="losses">2</td>
+                        <td class="pct">.600</td>
+                        <td class="gb">1.0</td>
+                        <td class="streak-w">W4</td>
+                    </tr>
+                    <tr>
+                        <td><div class="team-cell">
+                            <span class="rank">3</span>
+                            <div class="team-dot" style="background: #005c5c;">SEA</div>
+                            <span class="team-name">Seattle Mariners</span>
+                        </div></td>
+                        <td class="wins">3</td>
+                        <td class="losses">2</td>
+                        <td class="pct">.600</td>
+                        <td class="gb">1.0</td>
+                        <td class="streak-w">W1</td>
+                    </tr>
+                    <tr>
+                        <td><div class="team-cell">
+                            <span class="rank">4</span>
+                            <div class="team-dot" style="background: #ba0021;">LAA</div>
+                            <span class="team-name">Los Angeles Angels</span>
+                        </div></td>
+                        <td class="wins">2</td>
+                        <td class="losses">3</td>
+                        <td class="pct">.400</td>
+                        <td class="gb">2.0</td>
+                        <td class="streak-l">L3</td>
+                    </tr>
+                    <tr>
+                        <td><div class="team-cell">
+                            <span class="rank">5</span>
+                            <div class="team-dot" style="background: #003831;">OAK</div>
+                            <span class="team-name">Oakland Athletics</span>
+                        </div></td>
+                        <td class="wins">0</td>
+                        <td class="losses">4</td>
+                        <td class="pct">.000</td>
+                        <td class="gb">3.5</td>
+                        <td class="streak-l">L4</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bottom-section">
+                <div class="info-card">
+                    <h3>Astros This Week</h3>
+                    <p>Started <span class="stat-highlight">0-2</span> before ripping off <span class="stat-highlight">4 straight wins</span>. The 11-run comeback vs. LAA on 3/28 sparked the turnaround. Outscoring opponents <span class="stat-highlight">36-19</span> over the last 4 games.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Key Performers</h3>
+                    <p><span class="stat-highlight">Yordan Alvarez</span> — 3 HR, 6 RBI, 97.7 mph exit velo<br>
+                    <span class="stat-highlight">Jose Altuve</span> — Team leader in AVG/OBP/OPS<br>
+                    <span class="stat-highlight">Hunter Brown</span> — 6 IP, 1 H, 8 K vs. BOS</p>
+                </div>
+                <div class="info-card">
+                    <h3>Coming Up</h3>
+                    <p>The Astros continue their homestand vs. the <span class="stat-highlight">Boston Red Sox</span> before heading on the road. Key early-season tests ahead as the division takes shape.</p>
+                </div>
+            </div>
+
+            <div class="footer">AstroTracker 2026 — Updated April 1, 2026</div>
+        </div>
+    </div>
+
+    <script>
+        const DESIGN_WIDTH = 1920;
+        const DESIGN_HEIGHT = 1080;
+
+        function autoResize() {
+            const container = document.getElementById('viewportContainer');
+            const surface = document.getElementById('designSurface');
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            let containerWidth, containerHeight;
+            if (viewportWidth / viewportHeight > 16 / 9) {
+                containerHeight = viewportHeight;
+                containerWidth = containerHeight * (16 / 9);
+            } else {
+                containerWidth = viewportWidth;
+                containerHeight = containerWidth * (9 / 16);
+            }
+            container.style.width = containerWidth + 'px';
+            container.style.height = containerHeight + 'px';
+            const scale = containerWidth / DESIGN_WIDTH;
+            surface.style.transform = `scale(${scale})`;
+        }
+
+        autoResize();
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(autoResize, 50);
+        });
+    </script>
+</body>
+</html>
