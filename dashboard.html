@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroTracker 2026 — Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; overflow: hidden; background: #06090f; }
+        body { display: flex; align-items: center; justify-content: center; }
+
+        .viewport-container { width: 100%; max-width: 100vw; aspect-ratio: 16/9; max-height: 100vh; position: relative; overflow: hidden; }
+        .design-surface {
+            width: 1920px; height: 1080px; position: absolute; top: 0; left: 0;
+            transform-origin: top left; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #e0e0e0; display: flex; flex-direction: column;
+            background: linear-gradient(160deg, #06090f 0%, #0a1628 40%, #0d1a2d 100%);
+        }
+
+        /* === TOP BAR === */
+        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 40px; height: 66px; background: rgba(0,0,0,0.3); border-bottom: 2px solid rgba(235,110,31,0.25); }
+        .top-bar-left { display: flex; align-items: center; gap: 14px; }
+        .logo { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #002d62, #eb6e1f); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; border: 2px solid #eb6e1f; }
+        .top-bar h1 { font-size: 24px; font-weight: 800; color: #eb6e1f; }
+        .top-bar .season { font-size: 15px; color: #5a7a9a; margin-left: 6px; font-weight: 400; }
+        .top-bar-right { display: flex; align-items: center; gap: 16px; }
+        .record-badge { background: rgba(235,110,31,0.12); border: 1px solid rgba(235,110,31,0.3); border-radius: 20px; padding: 5px 16px; font-size: 15px; font-weight: 700; }
+        .record-badge .w { color: #4caf50; } .record-badge .l { color: #ef5350; }
+        .streak-badge { background: rgba(76,175,80,0.12); border: 1px solid rgba(76,175,80,0.3); border-radius: 20px; padding: 5px 14px; font-size: 14px; font-weight: 600; color: #4caf50; }
+        .date-label { font-size: 13px; color: #5a7a9a; }
+
+        /* === TABS === */
+        .nav-tabs { display: flex; gap: 0; padding: 0 40px; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .nav-tab { padding: 9px 22px; font-size: 13px; font-weight: 600; color: #5a7a9a; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; user-select: none; }
+        .nav-tab:hover { color: #8aa4be; } .nav-tab.active { color: #eb6e1f; border-bottom-color: #eb6e1f; }
+
+        /* === CONTENT === */
+        .main-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+        .tab-panel { display: none; flex: 1; overflow: hidden; padding: 20px 40px; }
+        .tab-panel.active { display: flex; flex-direction: column; }
+
+        /* === OVERVIEW GRID === */
+        .overview-grid { display: grid; grid-template-columns: 320px 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+
+        .panel { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .panel-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #8aa4be; }
+        .panel-badge { font-size: 10px; color: #5a7a9a; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 2px 8px; }
+        .panel-body { flex: 1; padding: 12px 16px; overflow-y: auto; min-height: 0; }
+
+        /* Standings */
+        .standings-panel { grid-row: 1/3; }
+        .standings-table { width: 100%; border-collapse: collapse; }
+        .standings-table th { font-size: 10px; color: #5a7a9a; text-transform: uppercase; letter-spacing: 1px; padding: 6px 4px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .standings-table th:first-child { text-align: left; }
+        .standings-table td { padding: 10px 4px; font-size: 14px; text-align: center; }
+        .standings-table td:first-child { text-align: left; }
+        .standings-table tr { border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .standings-table tr.hou { background: rgba(235,110,31,0.08); }
+        .team-cell { display: flex; align-items: center; gap: 8px; }
+        .team-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+        .team-abbr { font-weight: 700; font-size: 14px; width: 34px; }
+        .team-full { font-size: 12px; color: #7a8ba3; }
+        .hou .team-abbr { color: #eb6e1f; }
+        .w-col { color: #4caf50; font-weight: 600; } .l-col { color: #ef5350; font-weight: 600; }
+        .pct-col { color: #b0bec5; } .gb-col { color: #7a8ba3; } .gb-lead { color: #ffd740; font-weight: 700; }
+        .strk-w { color: #4caf50; font-size: 12px; font-weight: 600; } .strk-l { color: #ef5350; font-size: 12px; font-weight: 600; }
+
+        .standings-divider { height: 1px; background: rgba(255,255,255,0.06); margin: 12px 0; }
+
+        /* Hot/Cold */
+        .hc-section { margin-bottom: 12px; }
+        .hc-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; padding: 2px 8px; border-radius: 4px; display: inline-block; }
+        .hc-label.hot { background: rgba(76,175,80,0.15); color: #4caf50; } .hc-label.cold { background: rgba(239,83,80,0.15); color: #ef5350; }
+        .hc-player { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+        .hc-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+        .hc-dot.hot { background: #4caf50; } .hc-dot.cold { background: #ef5350; }
+        .hc-name { font-size: 13px; font-weight: 600; width: 90px; }
+        .hc-detail { font-size: 12px; color: #7a8ba3; }
+
+        /* Recaps clickable */
+        .recap-card { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; border-radius: 8px; transition: background 0.15s; }
+        .recap-card:hover { background: rgba(235,110,31,0.06); }
+        .recap-card:last-child { border-bottom: none; }
+        .recap-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+        .recap-date { font-size: 11px; color: #5a7a9a; }
+        .recap-result { font-size: 12px; font-weight: 700; border-radius: 5px; padding: 1px 8px; }
+        .recap-result.win { background: rgba(76,175,80,0.15); color: #4caf50; }
+        .recap-result.loss { background: rgba(239,83,80,0.15); color: #ef5350; }
+        .recap-matchup { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+        .recap-matchup .score { color: #ffd740; }
+        .recap-highlight { font-size: 12px; color: #8aa4be; line-height: 1.4; }
+        .recap-highlight strong { color: #b0bec5; }
+        .click-hint { font-size: 10px; color: #3a5068; margin-top: 4px; }
+
+        /* Players clickable */
+        .player-card { display: flex; align-items: center; gap: 12px; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; border-radius: 8px; transition: background 0.15s; }
+        .player-card:hover { background: rgba(235,110,31,0.06); }
+        .player-card:last-child { border-bottom: none; }
+        .player-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; flex-shrink: 0; }
+        .player-info { flex: 1; min-width: 0; }
+        .player-name { font-size: 14px; font-weight: 700; }
+        .player-pos { font-size: 11px; color: #5a7a9a; }
+        .player-stat-row { display: flex; gap: 10px; margin-top: 3px; flex-wrap: wrap; }
+        .player-stat { font-size: 11px; color: #7a8ba3; }
+        .player-stat .val { color: #ffd740; font-weight: 700; }
+
+        /* === MODAL OVERLAY === */
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; width: 1920px; height: 1080px;
+            background: rgba(4,8,16,0.88); display: none; align-items: center; justify-content: center;
+            z-index: 100; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: #0c1524; border: 2px solid rgba(235,110,31,0.25);
+            border-radius: 18px; width: 860px; max-height: 860px;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+        }
+        .modal-top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 20px 28px; background: rgba(0,0,0,0.3);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .modal-title { font-size: 22px; font-weight: 800; color: #eb6e1f; }
+        .modal-subtitle { font-size: 14px; color: #5a7a9a; margin-top: 2px; }
+        .modal-close {
+            width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.05); color: #8aa4be; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .modal-close:hover { background: rgba(239,83,80,0.15); color: #ef5350; border-color: rgba(239,83,80,0.3); }
+        .modal-body { flex: 1; padding: 24px 28px; overflow-y: auto; line-height: 1.65; font-size: 15px; color: #b0bec5; }
+        .modal-body h2 { font-size: 16px; color: #eb6e1f; margin: 20px 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .modal-body h2:first-child { margin-top: 0; }
+        .modal-body .stat-table { width: 100%; border-collapse: collapse; margin: 10px 0 16px 0; }
+        .modal-body .stat-table th { font-size: 12px; color: #5a7a9a; text-transform: uppercase; padding: 6px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .modal-body .stat-table td { padding: 8px 10px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .modal-body .stat-table td .val { color: #ffd740; font-weight: 700; }
+        .modal-body .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 6px; font-weight: 600; margin-right: 6px; }
+        .modal-body .tag-win { background: rgba(76,175,80,0.15); color: #4caf50; }
+        .modal-body .tag-loss { background: rgba(239,83,80,0.15); color: #ef5350; }
+        .modal-body .tag-pos { background: rgba(235,110,31,0.12); color: #eb6e1f; }
+        .modal-body .section-block { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+        .modal-body ul { padding-left: 20px; margin: 6px 0; }
+        .modal-body li { margin: 4px 0; }
+
+        /* === PROMPT TAB === */
+        .prompt-container { flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+        .prompt-intro { font-size: 15px; color: #8aa4be; line-height: 1.6; max-width: 800px; }
+        .prompt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+        .prompt-editor-panel { display: flex; flex-direction: column; }
+        .prompt-textarea { flex: 1; width: 100%; resize: none; background: rgba(0,0,0,0.3); border: 2px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; font-size: 15px; font-family: inherit; color: #e0e0e0; line-height: 1.6; outline: none; transition: border-color 0.2s; }
+        .prompt-textarea:focus { border-color: rgba(235,110,31,0.5); }
+        .prompt-textarea::placeholder { color: #3a5068; }
+        .prompt-actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+        .btn { padding: 9px 22px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background: linear-gradient(135deg, #eb6e1f, #d45a10); color: #fff; border-color: #eb6e1f; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(235,110,31,0.3); }
+        .btn-secondary { background: rgba(255,255,255,0.05); color: #8aa4be; border-color: rgba(255,255,255,0.1); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.08); }
+        .save-status { font-size: 12px; color: #4caf50; opacity: 0; transition: opacity 0.3s; margin-left: 6px; }
+        .save-status.show { opacity: 1; }
+        .suggestion-list { display: flex; flex-direction: column; gap: 6px; flex: 1; overflow-y: auto; }
+        .suggestion-chip { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 14px; cursor: pointer; transition: all 0.15s; }
+        .suggestion-chip:hover { background: rgba(235,110,31,0.08); border-color: rgba(235,110,31,0.2); }
+        .chip-title { font-weight: 700; color: #b0bec5; font-size: 13px; margin-bottom: 2px; }
+        .chip-desc { font-size: 12px; color: #5a7a9a; line-height: 1.4; }
+
+        .dash-footer { padding: 6px 40px; text-align: center; font-size: 11px; color: #2a3d52; border-top: 1px solid rgba(255,255,255,0.03); }
+
+        ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    </style>
+</head>
+<body>
+<div class="viewport-container" id="viewportContainer">
+<div class="design-surface" id="designSurface">
+
+<!-- TOP BAR -->
+<div class="top-bar">
+    <div class="top-bar-left"><div class="logo">H</div><h1>AstroTracker <span class="season">2026</span></h1></div>
+    <div class="top-bar-right">
+        <div class="record-badge"><span class="w">6</span> – <span class="l">3</span></div>
+        <div class="streak-badge" style="background:rgba(76,175,80,0.12);border-color:rgba(76,175,80,0.3);color:#4caf50;">W1</div>
+        <div class="date-label">April 5, 2026 · AL West: 1st (+1.5 over TEX)</div>
+    </div>
+</div>
+
+<!-- TABS -->
+<div class="nav-tabs">
+    <div class="nav-tab active" data-tab="overview">Overview</div>
+    <div class="nav-tab" data-tab="roster">Full Roster</div>
+    <div class="nav-tab" data-tab="manager">Manager</div>
+    <div class="nav-tab" data-tab="prompt">Daily Prompt</div>
+</div>
+
+<div class="main-content">
+
+<!-- ========== OVERVIEW ========== -->
+<div class="tab-panel active" id="tab-overview">
+<div class="overview-grid">
+    <!-- STANDINGS -->
+    <div class="panel standings-panel">
+        <div class="panel-header"><span class="panel-title">AL West</span><span class="panel-badge">April 5</span></div>
+        <div class="panel-body">
+            <table class="standings-table">
+                <thead><tr><th></th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STR</th></tr></thead>
+                <tbody>
+                    <tr class="hou"><td><div class="team-cell"><div class="team-pip" style="background:#eb6e1f"></div><span class="team-abbr">HOU</span><span class="team-full">Astros</span></div></td><td class="w-col">6</td><td class="l-col">3</td><td class="pct-col">.667</td><td class="gb-lead">—</td><td class="strk-w">W1</td></tr>
+                    <tr><td><div class="team-cell"><div class="team-pip" style="background:#003278"></div><span class="team-abbr">TEX</span><span class="team-full">Rangers</span></div></td><td class="w-col">4</td><td class="l-col">4</td><td class="pct-col">.500</td><td class="gb-col">1.5</td><td class="strk-l">L1</td></tr>
+                    <tr><td><div class="team-cell"><div class="team-pip" style="background:#005c5c"></div><span class="team-abbr">SEA</span><span class="team-full">Mariners</span></div></td><td class="w-col">4</td><td class="l-col">5</td><td class="pct-col">.444</td><td class="gb-col">2.0</td><td class="strk-l">L1</td></tr>
+                    <tr><td><div class="team-cell"><div class="team-pip" style="background:#ba0021"></div><span class="team-abbr">LAA</span><span class="team-full">Angels</span></div></td><td class="w-col">4</td><td class="l-col">5</td><td class="pct-col">.444</td><td class="gb-col">2.0</td><td class="strk-w">W1</td></tr>
+                    <tr><td><div class="team-cell"><div class="team-pip" style="background:#003831"></div><span class="team-abbr">OAK</span><span class="team-full">Athletics</span></div></td><td class="w-col">2</td><td class="l-col">6</td><td class="pct-col">.250</td><td class="gb-col">3.5</td><td class="strk-l">L1</td></tr>
+                </tbody>
+            </table>
+            <div class="standings-divider"></div>
+            <div style="background:rgba(235,110,31,0.07);border:1px solid rgba(235,110,31,0.2);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#eb6e1f;margin-bottom:3px;">Today — Series Finale @ SAC</div>
+                <div style="font-size:13px;font-weight:700;color:#e0e0e0;">McCullers Jr. <span style="color:#5a7a9a;font-weight:400">vs.</span> Jacob Lopez</div>
+                <div style="font-size:11px;color:#5a7a9a;margin-top:2px;">Sutter Health Park · Rubber match — series tied 1-1</div>
+            </div>
+            <div class="hc-section"><div class="hc-label hot">Hot</div>
+                <div class="hc-player"><div class="hc-dot hot"></div><div class="hc-name">Imai</div><div class="hc-detail">W (1-0): 5.2 IP, 9 K, 0 R on 4/4 — full redemption after rocky debut</div></div>
+                <div class="hc-player"><div class="hc-dot hot"></div><div class="hc-name">Walker</div><div class="hc-detail">3 H, 2 RBI, 1st HR of 2026 on 4/4 — right-handed power arriving</div></div>
+                <div class="hc-player"><div class="hc-dot hot"></div><div class="hc-name">McCullers</div><div class="hc-detail">1-0, 7.0 IP, 9 K on 3/30 — takes the mound today for the series finale</div></div>
+            </div>
+            <div class="hc-section"><div class="hc-label cold">Cold</div>
+                <div class="hc-player"><div class="hc-dot cold"></div><div class="hc-name">Javier</div><div class="hc-detail">L (0-1): 3.2 IP, 4 R — command still unresolved through 2 starts</div></div>
+                <div class="hc-player"><div class="hc-dot cold"></div><div class="hc-name">Paredes</div><div class="hc-detail">Bereavement list (4/3) — Whitcomb filling in; return expected 4/6-7</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT GAMES -->
+    <div class="panel" style="grid-column:2/4;">
+        <div class="panel-header"><span class="panel-title">Recent Games</span><span class="panel-badge">Click for detail</span></div>
+        <div class="panel-body" id="recapsContainer"></div>
+    </div>
+
+    <!-- PLAYER SPOTLIGHT -->
+    <div class="panel" style="grid-column:2/4;">
+        <div class="panel-header"><span class="panel-title">Player Spotlight</span><span class="panel-badge">Click for profile</span></div>
+        <div class="panel-body" style="display:flex; gap:24px;" id="spotlightContainer"></div>
+    </div>
+</div>
+</div>
+
+<!-- ========== FULL ROSTER TAB ========== -->
+<div class="tab-panel" id="tab-roster">
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; flex:1; overflow-y:auto;" id="rosterGrid"></div>
+</div>
+
+<!-- ========== MANAGER TAB ========== -->
+<div class="tab-panel" id="tab-manager">
+<div style="display:grid;grid-template-columns:340px 1fr;gap:16px;flex:1;min-height:0;overflow:hidden;">
+
+    <!-- LEFT: Bio Card -->
+    <div style="display:flex;flex-direction:column;gap:14px;overflow-y:auto;">
+        <div class="panel">
+            <div class="panel-header"><span class="panel-title">Joe Espada</span><span class="panel-badge">Manager · 3rd Season</span></div>
+            <div class="panel-body">
+                <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+                    <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#3a2a0a,#eb6e1f);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex-shrink:0;border:2px solid rgba(235,110,31,0.4);">JE</div>
+                    <div>
+                        <div style="font-size:17px;font-weight:800;color:#e0e0e0;">Josue Espada</div>
+                        <div style="font-size:12px;color:#5a7a9a;">b. August 30, 1975 — Santurce, Puerto Rico</div>
+                        <div style="font-size:11px;color:#7a8ba3;margin-top:2px;">25th Manager in Astros History · Appointed Nov 13, 2023</div>
+                    </div>
+                </div>
+                <table class="standings-table" style="margin-bottom:10px;">
+                    <thead><tr><th>Season</th><th>W</th><th>L</th><th>Result</th></tr></thead>
+                    <tbody>
+                        <tr><td>2024</td><td class="w-col">88</td><td class="l-col">74</td><td style="font-size:11px;color:#ffd740;">AL West Champs · Wild Card exit</td></tr>
+                        <tr><td>2025</td><td class="w-col">87</td><td class="l-col">75</td><td style="font-size:11px;color:#7a8ba3;">Missed playoffs — historic injury year</td></tr>
+                        <tr class="hou"><td>2026</td><td class="w-col">6</td><td class="l-col">3</td><td style="font-size:11px;color:#eb6e1f;">1st AL West · Final yr of contract</td></tr>
+                    </tbody>
+                </table>
+                <div style="font-size:12px;color:#8aa4be;padding:8px;background:rgba(235,110,31,0.07);border-radius:7px;border:1px solid rgba(235,110,31,0.15);">
+                    <strong style="color:#eb6e1f;">Career: 180-151 (.544)</strong> — ranked among MLB's top managers by win pct through three seasons
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><span class="panel-title">Coaching Timeline</span></div>
+            <div class="panel-body" style="padding:10px 14px;">
+                <div style="border-left:2px solid rgba(235,110,31,0.3);padding-left:12px;display:flex;flex-direction:column;gap:10px;">
+                    <div><div style="font-size:11px;color:#5a7a9a;">1996–2000</div><div style="font-size:13px;font-weight:700;color:#b0bec5;">Oakland Athletics</div><div style="font-size:11px;color:#7a8ba3;">2nd-round pick (45th overall) — Middle infielder, reached Triple-A</div></div>
+                    <div><div style="font-size:11px;color:#5a7a9a;">2010–2013</div><div style="font-size:13px;font-weight:700;color:#b0bec5;">Miami Marlins</div><div style="font-size:11px;color:#7a8ba3;">Infield / 3B Coach</div></div>
+                    <div><div style="font-size:11px;color:#5a7a9a;">2015–2017</div><div style="font-size:13px;font-weight:700;color:#b0bec5;">New York Yankees</div><div style="font-size:11px;color:#7a8ba3;">Third Base Coach — operated under peak NYC accountability</div></div>
+                    <div><div style="font-size:11px;color:#5a7a9a;">2018–2023</div><div style="font-size:13px;font-weight:700;color:#b0bec5;">Houston Astros — Bench Coach</div><div style="font-size:11px;color:#7a8ba3;">Under Hinch (2018) + Baker (2020–23) · 5 AL West titles, 3 AL pennants, 2022 WS</div></div>
+                    <div><div style="font-size:11px;color:#eb6e1f;">Nov 13, 2023 – Present</div><div style="font-size:14px;font-weight:800;color:#eb6e1f;">Houston Astros — Manager</div><div style="font-size:11px;color:#7a8ba3;">25th manager in franchise history</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><span class="panel-title">Notable Milestones</span></div>
+            <div class="panel-body" style="font-size:12px;color:#8aa4be;line-height:1.7;">
+                <div style="margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <span style="color:#ffd740;font-weight:700;">First win = no-hitter</span> — Ronel Blanco's gem on April 1, 2024 vs. TEX. First manager in MLB history whose first win was a no-hitter.
+                </div>
+                <div style="margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <span style="color:#ffd740;font-weight:700;">2024 AL West title</span> — 88-74 in his first full season, division champion as a first-year manager.
+                </div>
+                <div style="margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <span style="color:#ffd740;font-weight:700;">World Baseball Classic</span> — Coached Team Puerto Rico; two silver medals.
+                </div>
+                <div>
+                    <span style="color:#ffd740;font-weight:700;">Santurce, Puerto Rico</span> — hometown of Roberto Clemente &amp; Orlando Cepeda.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Philosophy + Contract Year -->
+    <div style="display:flex;flex-direction:column;gap:14px;overflow-y:auto;">
+        <div class="panel" style="flex:0 0 auto;">
+            <div class="panel-header"><span class="panel-title">Managerial Philosophy</span><span class="panel-badge">Deep Dive</span></div>
+            <div class="panel-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Role Clarity</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">Every player knows their assignment days in advance — pinch-hit spots, lineup roles, bullpen duties. No ambiguity. Espada prepares his bench for specific matchup scenarios ahead of time.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Bullpen by Leverage</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">Best reliever goes in the highest-leverage moment — not necessarily the 9th inning. With Hader on IL, Abreu closes by default, but deployment follows win probability over save situations.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Pitcher Patience</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">When Javier walked 4 batters in both starts, Espada stayed calm: <em>"He's working through something. We'll work through it with him."</em> Grounds decisions in spin rate and release point data, not just the box score.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Analytics + Feel</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">Reviews hitter tendency reports and pitch-shape data before every game, but will override matchup data when a player's in-game confidence warrants it. Data-informed, not data-enslaved.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Cultural Leadership</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">Postgame sessions in both English and Spanish. His Puerto Rican identity creates genuine connection with Alvarez, Altuve, Correa, Javier, Diaz, and the Astros' large Latin American contingent.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05);border-radius:9px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#eb6e1f;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Composure</div>
+                    <div style="font-size:12px;color:#8aa4be;line-height:1.55;">Rarely raises his voice publicly. In 2025 — when the Astros set near-record IL totals — Espada kept the clubhouse from unraveling. Players note the dugout stays loose because Espada's body language never broadcasts panic.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" style="flex:1;">
+            <div class="panel-header"><span class="panel-title">2026 Context: The Contract Year</span><span class="panel-badge" style="background:rgba(239,83,80,0.1);color:#ef5350;border-color:rgba(239,83,80,0.2);">Final Year</span></div>
+            <div class="panel-body">
+                <div style="font-size:13px;color:#b0bec5;line-height:1.65;margin-bottom:12px;">
+                    Both Espada and GM <strong style="color:#e0e0e0;">Dana Brown</strong> enter 2026 in the final years of their contracts. Owner Jim Crane has offered little public clarity on extensions. The math is simple: make October, or face a decision.
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                    <div style="background:rgba(76,175,80,0.07);border:1px solid rgba(76,175,80,0.15);border-radius:8px;padding:10px;">
+                        <div style="font-size:11px;font-weight:700;color:#4caf50;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">The Case For</div>
+                        <div style="font-size:11px;color:#7a8ba3;line-height:1.55;">6-3 start, AL West leaders. Managed the 2025 injury catastrophe without clubhouse unraveling. Players trust him. Analytics integration is seamless. Comes with the WS pedigree.</div>
+                    </div>
+                    <div style="background:rgba(239,83,80,0.07);border:1px solid rgba(239,83,80,0.15);border-radius:8px;padding:10px;">
+                        <div style="font-size:11px;font-weight:700;color:#ef5350;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">The Challenge</div>
+                        <div style="font-size:11px;color:#7a8ba3;line-height:1.55;">Nursing McCullers, Javier, Imai, and Burrows through a full rotation season. Hader on IL pushing Abreu into closing. Paredes on bereavement. A rotation of comeback stories needs a manager who can play the long game.</div>
+                    </div>
+                </div>
+                <div style="font-size:12px;color:#5a7a9a;font-style:italic;padding:10px 12px;background:rgba(255,255,255,0.02);border-radius:7px;border-left:3px solid rgba(235,110,31,0.4);">
+                    "Put '25 behind us. Our mission continues to be the same — play deep into October." <span style="color:#3a5068;">— Espada, Spring Training 2026</span>
+                </div>
+                <div style="margin-top:10px;font-size:12px;color:#7a8ba3;line-height:1.55;">
+                    <strong style="color:#b0bec5;">2026 In-Game Tendencies (early sample):</strong> Aggressive with pinch hitters in high-leverage spots · Does not bunt much (analytics-driven) · Trusts Abreu in the 9th — left him in after Roman Anthony's pinch HR, Abreu responded with 3 straight K's · Will steal a base with Altuve or Loperfido in scoring position · Double-switches to protect pitchers
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ========== PROMPT TAB ========== -->
+<div class="tab-panel" id="tab-prompt">
+<div class="prompt-container">
+    <div class="prompt-intro">Type a question or focus area below. Save creates a file for the next dashboard update.</div>
+    <div class="prompt-grid">
+        <div class="prompt-editor-panel">
+            <div class="panel" style="flex:1;"><div class="panel-header"><span class="panel-title">Your Prompt</span></div><div class="panel-body" style="padding:0;"><textarea class="prompt-textarea" id="promptInput" placeholder="Example: How is Imai adjusting? Any update on Hader's timeline? Pull AL West standings..."></textarea></div></div>
+            <div class="prompt-actions"><button class="btn btn-primary" onclick="savePrompt()">Save Prompt</button><button class="btn btn-secondary" onclick="clearPrompt()">Clear</button><span class="save-status" id="saveStatus">Saved!</span></div>
+        </div>
+        <div class="prompt-editor-panel">
+            <div class="panel" style="flex:1;"><div class="panel-header"><span class="panel-title">Suggested Prompts</span></div><div class="panel-body"><div class="suggestion-list" id="suggestionsContainer"></div></div></div>
+        </div>
+    </div>
+</div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+        <div class="modal-top"><div><div class="modal-title" id="modalTitle"></div><div class="modal-subtitle" id="modalSubtitle"></div></div><button class="modal-close" onclick="closeModal()">✕</button></div>
+        <div class="modal-body" id="modalBody"></div>
+    </div>
+</div>
+
+<div class="dash-footer">AstroTracker 2026 — Dashboard v2.5 — Updated April 5, 2026 · Today: McCullers vs. Lopez at SAC</div>
+</div>
+</div>
+
+<script>
+// ===== DATA =====
+const games = [
+    { id:'0405', date:'Sun, April 5', opp:'@ Athletics', score:'TBD', wl:'P', record:'6-3',
+      summary:'<strong>McCullers Jr.</strong> takes the mound for the series finale vs. Jacob Lopez. Astros look to take the series after splitting the first two. First pitch at Sutter Health Park.',
+      detail:`<h2>Game Preview</h2>
+        <div class="section-block">
+        <p><strong>Matchup:</strong> McCullers Jr. (HOU, 1-0, 7.0 IP, 9 K) vs. Jacob Lopez (OAK)<br>
+        <strong>Venue:</strong> Sutter Health Park, West Sacramento, CA<br>
+        <strong>Series:</strong> Tied 1-1 — Rubber match for the series</p>
+        </div>
+        <h2>McCullers Scouting Report</h2>
+        <p>McCullers was dominant in his 3/30 start against Boston — 7 innings, just 1 ER, 9 strikeouts, the first 7-inning outing of his comeback from injuries. The curveball looked as sharp as ever. Coming off a full week of rest after that effort, the health of his arm will be the watch item today. If he can give 6+ innings, the Astros are well-positioned to take this series.</p>
+        <h2>What to Watch</h2>
+        <ul>
+        <li><strong>McCullers' pitch count</strong> — Any sign of fatigue or shortened outing will be telling for his 2026 workload management</li>
+        <li><strong>OAK's Lawrence Butler</strong> — Three-run HR and RBI single on 4/3 (4 RBI); a dangerous power hitter who tagged the Astros in the series opener</li>
+        <li><strong>Walker and Loperfido</strong> — Both coming off 3-hit games on 4/4; see if the hot bats carry over</li>
+        <li><strong>Paredes status</strong> — Expected to remain on bereavement list; Whitcomb makes his 3rd start at 3B</li></ul>
+        <h2>Context</h2>
+        <p>HOU leads the AL West at 6-3, 1.5 games ahead of Texas (who fell to Cincinnati on April 4). A series win would push the lead to 2.0+ with TEX idle. The Astros have won 7 of their last 8 games when McCullers starts — his health is the key variable over a 162-game season.</p>`},
+    { id:'0404', date:'Sat, April 4', opp:'@ Athletics', score:'11 – 0', wl:'W', record:'6-3',
+      summary:'<strong>Imai</strong> bounce-back: 5.2 IP, 9 K, 0 R — first shutout of 2026. <strong>Walker</strong> 3-for-4, HR (1st of 2026). <strong>Loperfido, Diaz, Vázquez</strong> each had 3 hits. <strong>18 hits total</strong> — dominant.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Tatsuya Imai</td><td><span class="val">5.2 IP</span>, 3 H, 0 R, 3 BB, <span class="val">9 K</span></td><td><span class="tag tag-win">W (1-0)</span> — Complete redemption after rough debut</td></tr>
+        <tr><td>Steven Okert</td><td>3.1 IP, 0 H, 0 R</td><td>Preserved shutout — first HOU shutout of 2026</td></tr>
+        <tr><td>Luis Morales (OAK)</td><td>5+ IP, 8 H, 5+ ER, 6 BB</td><td><span class="tag tag-loss">L</span> — Command disaster</td></tr></tbody></table>
+        <div class="section-block">Imai's second start was a full reversal of his March 29 debut. He commanded all four pitches and struck out nine — the most by any Astros starter in 2026. He struck out the side in the 4th on just 10 pitches. This was the statement start the Astros needed from their $54M investment.</div>
+        <h2>Hitting Highlights</h2>
+        <ul>
+        <li><strong>Christian Walker</strong> — 3-for-4, 1st HR of 2026 (1st pitch of 3rd, over LF fence), 2 RBI</li>
+        <li><strong>Joey Loperfido</strong> — 3 H, 2 RBI — making a case for everyday AB's</li>
+        <li><strong>Yainer Diaz</strong> — 3 H, 2 RBI — strong multi-hit game from the 7-hole</li>
+        <li><strong>Christian Vázquez</strong> — 3 H, 2 RBI — including RBI double when Soderstrom lost a fly in the sun</li>
+        <li><strong>Jose Altuve</strong> — RBI single in 1st — Astros led 2-0 before OAK even batted</li></ul>
+        <h2>Key Moments</h2>
+        <div class="section-block"><strong>1st inning:</strong> Altuve and Walker RBI singles — 2-0 lead before the A's came to bat. <strong>3rd inning:</strong> Walker turned on the 1st pitch from Morales and drove it over the left field fence — his first HR of 2026. <strong>The sun miscue:</strong> Vázquez lofted a fly ball to left, Soderstrom (OAK) lost it in the afternoon sun — it dropped for an unconventional RBI double. <strong>18 hits</strong> total, the most in a single game by the Astros in 2026.</div>
+        <h2>Takeaway</h2>
+        <p>Imai answered every question with this start. After 2.2 rocky debut innings, the $54M Japanese ace delivered 5.2 scoreless innings with 9 punch-outs — the kind of performance that sets a tone. Walker's first homer of 2026 was another positive sign: four hitters with 3-hit games, the offense looking like a machine. Houston improves to <strong>6-3</strong> and extends its lead to 1.5 games over Texas (who fell to Cincinnati). Series split 1-1 heading into Sunday's McCullers vs. Lopez rubber match.</p>`},
+    { id:'0403', date:'Fri, April 3', opp:'@ Athletics', score:'4 – 11', wl:'L', record:'5-3',
+      summary:'<strong>Athletics Home Opener eruption</strong> — Butler 3-run HR + RBI single, Muncy solo HR + 2-run double. <strong>Javier</strong> L (0-1), 3.2 IP. 5-game W-streak ends.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Cristian Javier</td><td><span class="val">3.2 IP</span>, 4+ R allowed</td><td><span class="tag tag-loss">L (0-1)</span> — struck out Butler for 600th career K, then gave up 3 straight singles</td></tr>
+        <tr><td>Jeffrey Springs (OAK)</td><td>Quality start</td><td><span class="tag tag-win">W (1-0)</span></td></tr></tbody></table>
+        <div class="section-block">Springs is now 3-0 with a 3.55 ERA in four career appearances against Houston. He owns this matchup.</div>
+        <h2>Athletics Hitting Highlights</h2>
+        <ul>
+        <li><strong>Lawrence Butler</strong> — 3-run HR + RBI single (4 RBI) — part of a devastating 6-run 4th inning</li>
+        <li><strong>Max Muncy</strong> — Solo HR + 2-run double (3 RBI)</li>
+        <li><strong>Jacob Wilson</strong> — RBI single in the 4th</li>
+        <li><strong>Denzel Clarke</strong> — RBI single off Javier</li>
+        <li><strong>Tyler Soderstrom</strong> — shallow popup that C Yainer Diaz couldn't corral, scoring a run</li></ul>
+        <h2>Key Moments</h2>
+        <div class="section-block"><strong>The 6-run 4th inning</strong> ended the game as a contest. Javier struck out Butler in the 2nd for his 600th career strikeout — then immediately surrendered three straight singles. By the time the 4th ended, it was 10-4 and the bullpen had nothing left to stop the bleeding. This was the <strong>West Sacramento Home Opener</strong> at Sutter Health Park, and the A's gave their fans a statement performance.</div>
+        <h2>Takeaway</h2>
+        <p>The 5-game winning streak ends in rough fashion. Javier is now 0-1 with command issues in both starts — the walk rate and early exit pattern is a real problem heading into his next turn. The bullpen, previously stingy, also got tagged for 7 runs after Javier's early exit. The 11-4 final is a wake-up call. The Astros are still 1st in the AL West at 5-3, but the pitching questions just got louder.</p>`},
+    { id:'0401', date:'Wed, April 1', opp:'Red Sox', score:'6 – 4', wl:'W', record:'5-2',
+      summary:'<strong>Correa</strong> 3-run HR (402 ft) in 5th breaks game open. <strong>Vázquez</strong> solo HR. <strong>Burrows</strong> 5 IP, 2 ER, 6 K — first Astros W. <strong>Abreu</strong> first career save.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Mike Burrows</td><td><span class="val">5.0 IP</span>, 5 H, 2 ER, <span class="val">6 K</span>, 2 BB</td><td><span class="tag tag-win">W (1-1)</span></td></tr>
+        <tr><td>Bryan Abreu</td><td>1.0 IP, 1 H (HR), 1 ER, <span class="val">3 K</span></td><td>SV 1 — first career save</td></tr></tbody></table>
+        <h2>Hitting Highlights</h2>
+        <ul><li><strong>Carlos Correa</strong> — 3-run HR, 402 ft, off Crochet sweeper (1-2 count, 2 outs, 5th inning). First HR of 2026.</li><li><strong>Christian Vázquez</strong> — Solo HR (insurance run)</li><li><strong>Jose Altuve</strong> — Single in the 5th, ignited the go-ahead rally</li><li><strong>Yordan Alvarez</strong> — Hit by pitch (ribs) in 5th; Red Sox opted to plunk rather than face him</li></ul>
+        <h2>Key Moments</h2>
+        <div class="section-block">Game tied 2-2 in the 5th. Altuve singled, then Crochet plunked Alvarez in the ribs. Two outs, 1-2 count — Correa turned on a sweeper and sent it <strong>402 feet</strong> over the left-field wall. 5-2 Astros. In the 9th, Roman Anthony pinch-hit a solo HR off Abreu to cut it to 6-4 — Abreu then struck out three straight to earn his <strong>first career save</strong> as Houston's closer.</div>
+        <h2>Takeaway</h2>
+        <p>Burrows bounced back with a solid start after his rough debut. But the story is Correa — first homer of 2026 in a pivotal moment, two-out, two-strike, with the game on the line. That's championship DNA. And Abreu answered the Anthony drama with three straight K's. Five in a row. This team is rolling.</p>`},
+    { id:'0331', date:'Tue, March 31', opp:'Red Sox', score:'9 – 2', wl:'W', record:'4-2',
+      summary:'<strong>Hunter Brown</strong> — 6.0 IP, 1 H, 8 K. <strong>Alvarez</strong> HR, 2 RBI. <strong>Cam Smith</strong> HR.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Hunter Brown</td><td><span class="val">6.0 IP</span>, 1 H, 1 ER, <span class="val">8 K</span>, 2 BB</td><td><span class="tag tag-win">W (1-0)</span></td></tr>
+        <tr><td>Cody Bolton</td><td>3.0 IP, 1 R</td><td>First MLB save</td></tr></tbody></table>
+        <h2>Hitting Highlights</h2>
+        <ul><li><strong>Yordan Alvarez</strong> — HR, 2 RBI</li><li><strong>Christian Walker</strong> — 2-for-4, 2 RBI</li><li><strong>Cam Smith</strong> — HR</li></ul>
+        <h2>Key Moments</h2>
+        <div class="section-block">Brown was dominant through 6 innings, allowing just one hit — a Connor Wong RBI double in the 5th. He reached <strong>602 career strikeouts</strong>, the second-fastest in Astros franchise history. Fourth straight win after the 0-2 start.</div>
+        <h2>Takeaway</h2>
+        <p>Hunter Brown looked like an ace. Six innings of one-hit ball with 8 punchouts sets the tone for this rotation. The lineup backed him with crooked numbers, and this team has found its groove.</p>`},
+    { id:'0330', date:'Mon, March 30', opp:'Red Sox', score:'8 – 1', wl:'W', record:'3-2',
+      summary:'<strong>McCullers</strong> — 7.0 IP, 4 H, 9 K. First 7-IP start since \'22. <strong>Altuve</strong> 4-for-4, 2 HR.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Lance McCullers Jr.</td><td><span class="val">7.0 IP</span>, 4 H, 1 ER, <span class="val">9 K</span></td><td><span class="tag tag-win">W (1-0)</span></td></tr></tbody></table>
+        <div class="section-block">First 7-inning outing for McCullers since 2022. He missed the entire 2023 and 2024 seasons with injuries.</div>
+        <h2>Hitting Highlights</h2>
+        <ul><li><strong>Jose Altuve</strong> — 4-for-4, 2 HR (multi-HR game)</li><li>Astros hit 4 home runs total as a team</li></ul>
+        <h2>Takeaway</h2>
+        <p>This was the most complete game of the young season. McCullers pitching 7 innings is a massive development — if he can stay healthy and give the team that kind of length, the rotation picture changes entirely. And Altuve going 4-for-4 with 2 HRs? The man is on a mission.</p>`},
+    { id:'0329', date:'Sun, March 29', opp:'Angels', score:'9 – 7', wl:'W', record:'2-2',
+      summary:'<strong>Imai</strong> rough MLB debut (4 ER, 4 BB, 2.2 IP). <strong>Paredes</strong> clutch 2-RBI double in 8th.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Line</th><th>Note</th></tr></thead><tbody>
+        <tr><td>Tatsuya Imai</td><td>2.2 IP, 3 H, <span class="val">4 ER</span>, 4 K, 4 BB</td><td>MLB debut — nerves</td></tr>
+        <tr><td>Bullpen</td><td>Held on through late innings</td><td><span class="tag tag-win">W</span></td></tr></tbody></table>
+        <h2>Hitting Highlights</h2>
+        <ul><li><strong>Isaac Paredes</strong> — Tiebreaking 2-RBI double with 2 outs in the 8th</li><li><strong>Christian Vazquez</strong> — 2 RBI single in 4-run 2nd inning</li><li><strong>Jose Altuve</strong> — RBI double in the 8th, pushed lead to 9-6</li></ul>
+        <h2>Key Moments</h2>
+        <div class="section-block">Astros jumped ahead early with a 4-run 2nd. Angels clawed back — Jorge Soler cleared the bases with a double, Jo Adell's RBI single tied it 4-4. Angels intentionally walked Alvarez in the 8th — Paredes made them pay with a line drive off Drew Pomeranz.</div>
+        <h2>Takeaway</h2>
+        <p>The Imai debut was rocky, but the lineup bailed him out. Paredes delivered the biggest swing of the young season. Two straight comeback wins — this team is showing fight.</p>`},
+    { id:'0328', date:'Sat, March 28', opp:'Angels', score:'11 – 9', wl:'W', record:'1-2',
+      summary:'11 unanswered runs in a massive comeback. First win of 2026.',
+      detail:`<h2>The Comeback</h2>
+        <div class="section-block">Houston trailed before rattling off <strong>11 straight unanswered runs</strong> to stun the Angels. The offense exploded after being held quiet in Games 1 and 2.</div>
+        <h2>Takeaway</h2>
+        <p>What a way to break through. Down early and seemingly in trouble, the lineup caught fire and delivered the first W of the year. The kind of game that can spark a run.</p>`},
+    { id:'0327', date:'Fri, March 27', opp:'Angels', score:'2 – 6', wl:'L', record:'0-2',
+      summary:'Astros managed just 2 runs. Drop to 0-2 to start the season.',
+      detail:`<h2>Summary</h2>
+        <p>The Angels offense piled on with 6 runs while the Astros managed only 2 and couldn't mount a serious rally. Houston drops to 0-2 to start the season, both losses to the Angels.</p>
+        <h2>Takeaway</h2><p>An 0-2 start stings, but the season is long. Time to right the ship in Game 3.</p>`},
+    { id:'0326', date:'Thu, March 26', opp:'Angels', score:'0 – 3', wl:'L', record:'0-1',
+      summary:'Opening Day shutout. <strong>Javier</strong> started. Bats were silenced.',
+      detail:`<h2>Pitching</h2>
+        <table class="stat-table"><thead><tr><th>Pitcher</th><th>Note</th></tr></thead><tbody>
+        <tr><td>Cristian Javier</td><td>Opening Day start — <span class="tag tag-loss">L</span></td></tr></tbody></table>
+        <h2>Summary</h2>
+        <p>The Angels held the Astros scoreless in the 2026 season opener at Minute Maid Park. A frustrating Opening Day shutout.</p>
+        <h2>Takeaway</h2><p>A frustrating Opening Day shutout, but it's game one. The bats will wake up.</p>`}
+];
+
+const players = [
+    { id:'altuve', name:'Jose Altuve', pos:'2B / LF', initials:'JA', type:'hitter', tagline:'#27 · R/R · Age 36',
+      stats:[{l:'xwOBA',v:'.433'},{l:'wOBA',v:'.370'},{l:'EV',v:'90.2 mph'},{l:'BB/PA',v:'5/16'}],
+      detail:`<span class="tag tag-pos">2B / LF · #27 · Bats R / Throws R</span>
+        <h2>2026 Stats (through 3/31)</h2>
+        <table class="stat-table"><thead><tr><th>Stat</th><th>Value</th></tr></thead><tbody>
+        <tr><td>AVG Exit Velo</td><td><span class="val">90.2 mph</span></td></tr>
+        <tr><td>Hard Hit %</td><td><span class="val">33.3%</span></td></tr>
+        <tr><td>wOBA</td><td><span class="val">.370</span></td></tr>
+        <tr><td>xwOBA</td><td><span class="val">.433</span></td></tr></tbody></table>
+        <p>Leads team in AVG, OBP, OPS, hits, walks, and total bases.</p>
+        <h2>Season Narrative</h2>
+        <p>Altuve has shown notably improved plate discipline early in 2026, drawing 5 walks in just 16 plate appearances — a significant shift toward patience at the plate. In the March 30 game he delivered a 4-hit performance including 2 home runs. At 36, he's adapting his approach to stay productive.</p>
+        <h2>Background</h2>
+        <p>The franchise cornerstone. 2017 AL MVP, 8x All-Star, 3x batting champion. Altuve has been with Houston since 2011 and remains the heart of the lineup. Signed through 2029 on a 5-year, $125M extension. Early signs in 2026 suggest he's leaning into plate discipline.</p>`},
+    { id:'alvarez', name:'Yordan Alvarez', pos:'DH', initials:'YA', type:'hitter', tagline:'#44 · L/R',
+      stats:[{l:'HR',v:'3'},{l:'RBI',v:'6'},{l:'EV',v:'97.7 mph'},{l:'wOBA',v:'.495'}],
+      detail:`<span class="tag tag-pos">DH · #44 · Bats L / Throws R</span>
+        <h2>2026 Stats (through 3/31)</h2>
+        <table class="stat-table"><thead><tr><th>Stat</th><th>Value</th></tr></thead><tbody>
+        <tr><td>HR</td><td><span class="val">3</span></td></tr><tr><td>RBI</td><td><span class="val">6</span></td></tr>
+        <tr><td>AVG Exit Velo</td><td><span class="val">97.7 mph</span></td></tr><tr><td>Hard Hit %</td><td><span class="val">57.1%</span></td></tr>
+        <tr><td>wOBA</td><td><span class="val">.495</span></td></tr><tr><td>xwOBA</td><td><span class="val">.483</span></td></tr>
+        <tr><td>Barrel %</td><td><span class="val">14.3%</span></td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Alvarez is off to a scorching start — 3 HR and 6 RBI through 5 games. His exit velocity (97.7 mph avg) is elite. After an injury-shortened 2025 (48 games, hand fracture), the biggest storyline is whether he can stay healthy for a full season.</p>
+        <h2>Background</h2>
+        <p>One of the most dangerous left-handed hitters in baseball. 2022 ALCS MVP, key piece of the 2022 World Series championship. Signed to a 6-year, $115M extension. A healthy Yordan is the single biggest difference-maker on this roster.</p>`},
+    { id:'paredes', name:'Isaac Paredes', pos:'3B', initials:'IP', type:'hitter', tagline:'#16 · R/R · Age 27 · BRV LIST',
+      stats:[{l:'Status',v:'Bereavement list (4/3)'},{l:'Note',v:'Clutch 2-RBI double in 8th (3/29)'}],
+      detail:`<span class="tag tag-pos">3B · #16 · Bats R / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Paredes has stepped into the everyday third base role and is delivering, including a clutch go-ahead double. After hitting a team-high 19 HR in just 94 games last season before a hamstring strain ended his year, Houston needs him healthy for 162. He's a middle-of-the-order bat with real power upside.</p>
+        <h2>Background</h2>
+        <p>Originally acquired from the Rays, Paredes became a fan favorite with his patient approach and surprising pop. His 2025 was cut short by a hamstring strain after 19 HR in 94 games. If he stays on the field, a 30-HR season is within reach. Still only 27, entering his prime.</p>`},
+    { id:'walker', name:'Christian Walker', pos:'1B', initials:'CW', type:'hitter', tagline:'#53 · R/R',
+      stats:[{l:'HR',v:'1'},{l:'4/4',v:'3-for-4, HR, 2 RBI vs OAK'},{l:'3/31',v:'2-for-4, 2 RBI vs BOS'}],
+      detail:`<span class="tag tag-pos">1B · #53 · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/4)</h2>
+        <table class="stat-table"><thead><tr><th>Notable Game</th><th>Performance</th></tr></thead><tbody>
+        <tr><td>3/31 vs BOS</td><td>2-for-4, 2 RBI</td></tr>
+        <tr><td>4/4 @ OAK</td><td><span class="val">3-for-4</span>, <span class="val">1 HR</span> (1st of 2026, 1st pitch 3rd inning, over LF fence), 2 RBI</td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Walker is quietly putting together a strong start to 2026. His first home run of the season came April 4 against the Athletics — he turned on the first pitch of the third inning from Luis Morales and drove it over the left field fence. That power is exactly what Houston is counting on. In the 18-hit blowout, Walker was one of four Astros with three-hit games. Gold Glove defense at first, and the right-handed bat is starting to produce.</p>
+        <h2>Background</h2>
+        <p>Spent his prime years with Arizona, developing into one of the best defensive first basemen in baseball while providing 25-30 HR pop annually. Signed with Houston to provide stability at a position that's been a revolving door since Yuli Gurriel's departure.</p>`},
+    { id:'diaz', name:'Yainer Diaz', pos:'C', initials:'YD', type:'hitter', tagline:'R/R · Age 26',
+      stats:[{l:'2025',v:'.256/.284/.417, 20 HR, 70 RBI'}],
+      detail:`<span class="tag tag-pos">C · Bats R / Throws R</span>
+        <h2>2025 Stats</h2>
+        <table class="stat-table"><thead><tr><th>G</th><th>AVG</th><th>OBP</th><th>SLG</th><th>HR</th><th>RBI</th></tr></thead><tbody>
+        <tr><td>143</td><td>.256</td><td>.284</td><td>.417</td><td><span class="val">20</span></td><td><span class="val">70</span></td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Diaz enters 2026 as the everyday catcher after a 2025 that was a step back offensively. His OPS has declined each year since his breakout rookie season. Exit velocity has stayed stable (~90 mph), but he's struggled against breaking balls — run value against cutters dropped from +3.4 to -2.2. ZiPS projects a .313 wOBA for 2026.</p>
+        <h2>Background</h2>
+        <p>Signed as an international free agent from the Dominican Republic, Diaz burst onto the scene as a rookie. Still only 26, a bounce-back is plausible, but the steady decline is concerning.</p>`},
+    { id:'meyers', name:'Jake Meyers', pos:'CF', initials:'JM', type:'hitter', tagline:'R/R · Age 29',
+      stats:[{l:'Role',v:'Everyday CF'}],
+      detail:`<span class="tag tag-pos">CF · Bats R / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Meyers opens as the everyday center fielder despite the Astros exploring trades for him this offseason. He had a bounce-back 2025 and has held down the position. Needs to prove he can be a consistent offensive contributor to hold off the young outfielders behind him.</p>
+        <h2>Background</h2>
+        <p>A 13th-round pick out of Nebraska in 2017. Solid defensive center fielder who has battled injuries throughout his career. At 29, he's in his prime defensively but needs to produce at the plate to keep his job.</p>`},
+    { id:'smith', name:'Cam Smith', pos:'RF', initials:'CS', type:'hitter', tagline:'L/R',
+      stats:[{l:'3/31',v:'HR vs BOS'}],
+      detail:`<span class="tag tag-pos">OF (Corner) · Bats L / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Smith starts in right field and already has a home run. The big question: can he sustain production over a full season? In 2025 he posted a 116 wRC+ in the first half before cratering to a 41 wRC+ after the All-Star break.</p>
+        <h2>Background</h2>
+        <p>A young corner outfielder who emerged as a contributor in 2025. Left-handed bat with gap power. Part of a crowded outfield group — the second-half collapse last year is the elephant in the room.</p>`},
+    { id:'loperfido', name:'Joey Loperfido', pos:'OF', initials:'JL', type:'hitter', tagline:'L/R · Age 26',
+      stats:[{l:'2025 (small)',v:'.333/.379/.500'}],
+      detail:`<span class="tag tag-pos">OF (Corner) · Bats L / Throws R</span>
+        <h2>2025 Stats (small sample)</h2>
+        <table class="stat-table"><thead><tr><th>AB</th><th>AVG</th><th>OBP</th><th>SLG</th></tr></thead><tbody>
+        <tr><td>96</td><td><span class="val">.333</span></td><td><span class="val">.379</span></td><td><span class="val">.500</span></td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Returned to the Astros via a late-offseason trade from the Blue Jays (Jesús Sánchez to Toronto). Got off to an outstanding start. His .333/.379/.500 slash in a small 2025 sample was electric.</p>
+        <h2>Background</h2>
+        <p>Originally in the Astros system before being traded to Toronto. Now 26, athletic with speed and contact skills. If he hits like he did in 2025, he could claim an everyday role quickly.</p>`},
+    { id:'allen', name:'Nick Allen', pos:'SS', initials:'NA', type:'hitter', tagline:'R/R · Age 27',
+      stats:[{l:'Glove',v:'Elite defensive SS'}],
+      detail:`<span class="tag tag-pos">SS / 2B · Bats R / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Acquired from the Braves in November for Mauricio Dubon. Everyday shortstop valued for his elite glove. The bat is the question mark — if he can be even a below-average hitter, the defensive value makes the trade worthwhile.</p>
+        <h2>Background</h2>
+        <p>Originally drafted by Oakland in the 3rd round (2017). Considered one of the best defensive shortstops in baseball. Can also play 2B. Career light hitter, but the Astros prioritized the glove.</p>`},
+    { id:'vazquez', name:'Christian Vazquez', pos:'C (Backup)', initials:'CV', type:'hitter', tagline:'R/R · Age 35',
+      stats:[{l:'3/29',v:'2 RBI single vs LAA'}],
+      detail:`<span class="tag tag-pos">C (Backup) · Bats R / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Back with the Astros as the backup catcher after the team DFA'd Cesar Salazar. Already delivered a clutch 2-RBI single in the March 29 win. Role is to spell Diaz and manage the pitching staff with experience.</p>
+        <h2>Background</h2>
+        <p>World Series champion with the 2018 Red Sox and 2022 Astros. Now 35, past his prime offensively but remains a valuable backup who can handle a pitching staff. His veteran leadership matters in a young clubhouse.</p>`},
+    { id:'matthews', name:'Brice Matthews', pos:'UTIL', initials:'BM', type:'hitter', tagline:'S/R',
+      stats:[{l:'Role',v:'Versatile bench piece'}],
+      detail:`<span class="tag tag-pos">IF/OF (Utility) · Switch-hitter / Throws R</span>
+        <h2>Season Narrative</h2>
+        <p>Made the Opening Day roster as the versatile bench piece. Can back up 2B, play CF, and provides switch-hitting flexibility. Role is to fill in wherever needed.</p>
+        <h2>Background</h2>
+        <p>Worked his way through the Astros farm system. His calling card is positional versatility — not going to carry the offense, but can plug holes when starters need rest.</p>`},
+    { id:'correa', name:'Carlos Correa', pos:'SS / 3B', initials:'CC', type:'hitter', tagline:'#1 · R/R · Returned Aug 2025',
+      stats:[{l:'4/1',v:'3-run HR (402 ft) — first HR of 2026'}],
+      detail:`<span class="tag tag-pos">SS/3B · #1 · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/1)</h2>
+        <table class="stat-table"><thead><tr><th>Notable Game</th><th>Performance</th></tr></thead><tbody>
+        <tr><td>4/1 vs BOS</td><td><span class="val">3-run HR</span>, 402 ft, off Crochet sweeper — first HR of 2026</td></tr></tbody></table>
+        <h2>The Return</h2>
+        <p>Correa was traded back to Houston from the Minnesota Twins at the August 2025 trade deadline in a blockbuster reunion deal. He spent his first seven years in Houston — winning the 2017 World Series, three AL pennants, and becoming one of the most beloved players in franchise history. His 2026 base salary is $31.5M (with $10M annually subsidized by Minnesota through 2028).</p>
+        <h2>Season Narrative</h2>
+        <p>Correa's first home run of 2026 came at the most critical moment of the April 1 game — two-out, 1-2 count, fifth inning, game tied 2-2, Alvarez on base from an HBP. He turned on a Crochet sweeper and sent it 402 feet over the left-field wall. That's Carlos Correa: championship DNA on display. His presence in the middle of the order — and his elite glove at short — instantly makes this a different team than 2025.</p>
+        <h2>Background</h2>
+        <p>Originally signed as an international free agent out of Puerto Rico in 2012. The #1 overall pick in the 2012 draft. Helped Houston to its first-ever World Series title in 2017. After leaving for Minnesota as a free agent following the 2021 season, he returned via August 2025 trade. A career .275/.350/.483 hitter with nine full ML seasons, he remains one of the best defensive shortstops in the game. Owed $96M through 2028 (combined HOU/MIN).</p>`},
+    { id:'brown', name:'Hunter Brown', pos:'SP', initials:'HB', type:'pitcher', tagline:'#58 · R/R',
+      stats:[{l:'W-L',v:'1-0'},{l:'IP',v:'6.0'},{l:'K',v:'8'},{l:'H',v:'1'}],
+      detail:`<span class="tag tag-pos">SP · #58 · Bats R / Throws R</span>
+        <h2>2026 Stats (through 3/31)</h2>
+        <table class="stat-table"><thead><tr><th>W-L</th><th>IP</th><th>H</th><th>ER</th><th>K</th><th>BB</th></tr></thead><tbody>
+        <tr><td><span class="val">1-0</span></td><td><span class="val">6.0</span></td><td>1</td><td>1</td><td><span class="val">8</span></td><td>2</td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Brown was dominant in his March 31 start against the Red Sox — 6 innings of one-hit ball with 8 strikeouts. He reached 602 career strikeouts, the second-fastest in Astros franchise history to reach 600 K. Emerging as the ace of this staff.</p>
+        <h2>Background</h2>
+        <p>Houston's homegrown arm. A 5th-round pick in 2019. With Verlander and Valdez gone, the torch has been passed. Mid-90s fastball with a wipeout slider — now adding consistency.</p>`},
+    { id:'mccullers', name:'Lance McCullers Jr.', pos:'SP', initials:'LM', type:'pitcher', tagline:'#43 · L/R · Age 32',
+      stats:[{l:'W-L',v:'1-0'},{l:'IP',v:'7.0'},{l:'K',v:'9'},{l:'Note',v:'1st 7 IP since \'22'}],
+      detail:`<span class="tag tag-pos">SP · #43 · Bats L / Throws R</span>
+        <h2>2026 Stats (through 3/31)</h2>
+        <table class="stat-table"><thead><tr><th>W-L</th><th>IP</th><th>H</th><th>ER</th><th>K</th></tr></thead><tbody>
+        <tr><td><span class="val">1-0</span></td><td><span class="val">7.0</span></td><td>4</td><td>1</td><td><span class="val">9</span></td></tr></tbody></table>
+        <div class="section-block">First 7-inning outing since 2022. Missed all of 2023 and 2024 with injuries.</div>
+        <h2>Season Narrative</h2>
+        <p>McCullers continues his comeback journey after years of elbow issues. He struck out 9 showing the devastating curveball is still there. Durability is the biggest question — if he can make 28+ starts, he's a No. 2 or 3 starter.</p>
+        <h2>Background</h2>
+        <p>A lifelong Astro and postseason hero. Key piece of the 2017 and 2022 championship runs. Battled through multiple arm injuries including Tommy John surgery. When healthy, his curveball is one of the best pitches in baseball.</p>`},
+    { id:'imai', name:'Tatsuya Imai', pos:'SP', initials:'TI', type:'pitcher', tagline:'R/R · $54M/3yr',
+      stats:[{l:'W-L',v:'1-0'},{l:'4/4',v:'5.2 IP, 9 K, 0 R — shutout ball'},{l:'ERA',v:'3.86'}],
+      detail:`<span class="tag tag-pos">SP · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/4)</h2>
+        <table class="stat-table"><thead><tr><th>Date</th><th>Opp</th><th>Line</th><th>Dec</th></tr></thead><tbody>
+        <tr><td>3/29</td><td>LAA</td><td>2.2 IP, 3 H, <span class="val">4 ER</span>, 4 K, 4 BB</td><td>ND — debut nerves</td></tr>
+        <tr><td>4/4</td><td>@ OAK</td><td><span class="val">5.2 IP</span>, 3 H, 0 R, 3 BB, <span class="val">9 K</span></td><td><span class="tag tag-win">W (1-0)</span> — redemption</td></tr></tbody></table>
+        <div class="section-block"><strong>Season totals (2 starts):</strong> 8.1 IP, 6 H, 4 ER, 7 BB, 13 K · ERA: 4.32</div>
+        <h2>Season Narrative</h2>
+        <p>Imai's MLB debut on March 29 was rough — 4 runs on 3 hits and 4 walks in 2.2 IP. He admitted to nerves, saying it was "a different environment" from Japan. Then came April 4: 5.2 innings of shutout ball with 9 strikeouts against the Athletics. The stuff — his mid-90s fastball, tight slider, and deceptive changeup — was always there. On April 4, the command was there too. He struck out the side in the 4th inning on just 10 pitches. Houston got the bounce-back performance they needed from their $54M investment.</p>
+        <h2>Background</h2>
+        <p>Signed to a 3-year, $54M contract after eight seasons with the Seibu Lions. Three-time Japanese All-Star who was one of NPB's premier arms. The Astros made a significant financial commitment, betting talent translates once he adjusts. April 4 suggests it already has.</p>`},
+    { id:'javier', name:'Cristian Javier', pos:'SP', initials:'CJ', type:'pitcher', tagline:'R/R · "El Reptil"',
+      stats:[{l:'W-L',v:'0-1'},{l:'IP',v:'8.1'},{l:'BB',v:'8+'},{l:'ERA',v:'~10.80'}],
+      detail:`<span class="tag tag-pos">SP · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/3)</h2>
+        <table class="stat-table"><thead><tr><th>Date</th><th>Opp</th><th>Line</th><th>Dec</th></tr></thead><tbody>
+        <tr><td>3/26</td><td>LAA</td><td>4.2 IP, 4 BB, 1 K (team L 0-3)</td><td>ND</td></tr>
+        <tr><td>4/3</td><td>@ OAK</td><td><span class="val">3.2 IP</span>, 4+ R — 600th career K in 2nd, then 3 straight singles</td><td><span class="tag tag-loss">L (0-1)</span></td></tr></tbody></table>
+        <div class="section-block">Command is a serious concern (8+ BB in ~8.1 IP). The 4/3 loss was the A's Home Opener — Lawrence Butler tagged him for a 3-run HR. ERA estimated ~10.80 through 2 starts.</div>
+        <h2>2025 Stats (return from TJ)</h2>
+        <table class="stat-table"><thead><tr><th>G</th><th>IP</th><th>ERA</th><th>WHIP</th><th>K:BB</th></tr></thead><tbody>
+        <tr><td>8 starts</td><td>37.0</td><td>4.62</td><td>1.27</td><td>34:15</td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Two starts, two early exits, same pattern: can't find the zone consistently, walking too many, running up pitch counts. The 4/3 start was the worst of the two — he took the loss in an 11-4 blowout at Sacramento. The milestone of his 600th career K (Butler, 2nd inning) was immediately overshadowed by a 6-run 4th. Returning from 2024 Tommy John surgery, command improvement is the #1 priority heading into his next turn.</p>
+        <h2>Background</h2>
+        <p>Signed as an international free agent from Dominican Republic in 2015 at age 17. Originally grew up as an outfielder before transitioning to pitching at 16. Key piece of the 2022 championship — 0.71 ERA in the playoffs, threw 6 innings of a combined no-hitter in Game 4 of the World Series.</p>`},
+    { id:'burrows', name:'Mike Burrows', pos:'SP', initials:'MB', type:'pitcher', tagline:'R/R · Age 26',
+      stats:[{l:'W-L',v:'1-1'},{l:'4/1',v:'5 IP, 2 ER, 6 K — W vs BOS'}],
+      detail:`<span class="tag tag-pos">SP · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/1)</h2>
+        <table class="stat-table"><thead><tr><th>Date</th><th>Opp</th><th>Line</th><th>Dec</th></tr></thead><tbody>
+        <tr><td>3/27</td><td>LAA</td><td>5.2 IP, 9 H, <span class="val">5 ER</span>, 5 K</td><td><span class="tag tag-loss">L (0-1)</span></td></tr>
+        <tr><td>4/1</td><td>BOS</td><td><span class="val">5.0 IP</span>, 5 H, 2 ER, <span class="val">6 K</span></td><td><span class="tag tag-win">W (1-1)</span></td></tr></tbody></table>
+        <h2>2025 Stats</h2>
+        <table class="stat-table"><thead><tr><th>G</th><th>GS</th><th>IP</th><th>ERA</th><th>K:BB</th></tr></thead><tbody>
+        <tr><td>23</td><td>19</td><td>96.0</td><td><span class="val">3.94</span></td><td>97:31</td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>After a rough debut (5 ER vs. Angels), Burrows answered with a quality five-inning start against the Red Sox on April 1, picking up his first Astros win. The stuff was right: 6 strikeouts and only 2 runs. Four quality pitches — the changeup is a genuine weapon against lefties, and he's showing he can miss bats in the zone.</p>
+        <h2>Background</h2>
+        <p>Connecticut native drafted by Pittsburgh (11th round, 2018). First CT native selected to the All-Star Futures Game since George Springer. Acquired by Houston in December 2025 in a three-team trade. Four-pitch mix — four-seamer (95.5 mph avg), changeup, slider, curveball. Changeup was tied for 6th-best in run value. Not FA-eligible until after 2031.</p>`},
+    { id:'abreu', name:'Bryan Abreu', pos:'CL', initials:'BA', type:'pitcher', tagline:'R/R',
+      stats:[{l:'SV',v:'1'},{l:'4/1',v:'3 K after Anthony HR — door slammed'}],
+      detail:`<span class="tag tag-pos">RP (Closer) · Bats R / Throws R</span>
+        <h2>2026 Stats (through 4/1)</h2>
+        <table class="stat-table"><thead><tr><th>Date</th><th>Line</th><th>Note</th></tr></thead><tbody>
+        <tr><td>4/1 vs BOS</td><td>1.0 IP, 1 H (HR), 1 ER, <span class="val">3 K</span></td><td><span class="tag tag-win">SV 1</span> — first career save</td></tr></tbody></table>
+        <h2>Season Narrative</h2>
+        <p>Abreu earned his <strong>first career save</strong> on April 1, closing out the Red Sox series with authority. Roman Anthony's pinch-hit homer made it 6-4 in the 9th — a bit of drama — but Abreu responded by striking out the next three batters in order. That's the composure you need in a closer. With Hader on IL, this is Abreu's moment to prove he owns the 9th.</p>
+        <h2>Background</h2>
+        <p>A hard-throwing right-hander with a high-90s fastball and devastating slider. Key part of Houston's bullpen in recent postseason runs. Saved 7 of 8 opportunities last season in a setup/closer hybrid role. With Hader sidelined with biceps tendinitis, this is Abreu's chance to prove he's a true closer in his own right.</p>`},
+    { id:'espada', name:'Joe Espada', pos:'Manager', initials:'JE', type:'staff', tagline:'Manager · 3rd Season · Born Aug 30, 1975',
+      stats:[{l:'2024',v:'88-74, AL West Champs'},{l:'2025',v:'87-75'},{l:'2026',v:'6-3, W1'}],
+      detail:`<span class="tag tag-pos">Manager · 25th in Franchise History · Santurce, Puerto Rico</span>
+        <h2>Managerial Record</h2>
+        <table class="stat-table"><thead><tr><th>Season</th><th>W-L</th><th>Result</th></tr></thead><tbody>
+        <tr><td>2024</td><td><span class="val">88-74</span></td><td>AL West Champions; swept in AL Wild Card Series by Detroit Tigers</td></tr>
+        <tr><td>2025</td><td><span class="val">87-75</span></td><td>Missed playoffs (first since 2016); historic injury total</td></tr>
+        <tr><td>2026</td><td><span class="val">6-3</span></td><td>In progress — W1 after 11-0 shutout at OAK (4/4); 1st in AL West (+1.5 over TEX) · Final year of contract</td></tr></tbody></table>
+        <div class="section-block"><strong>Career record:</strong> 180-151 (.544) — ranked among MLB's top managers by win percentage through three seasons.</div>
+        <h2>Playing Career & Early Life</h2>
+        <div class="section-block">
+        <p><strong>Full name:</strong> Josue Espada &nbsp;·&nbsp; <strong>Born:</strong> August 30, 1975 — Santurce, Puerto Rico (hometown of Roberto Clemente and Orlando Cepeda)<br>
+        <strong>Education:</strong> University of Mobile (Alabama), played for the Mobile Rams<br>
+        <strong>Draft:</strong> Oakland Athletics, 2nd round (45th overall pick), 1996 MLB Draft<br>
+        <strong>Playing career:</strong> Middle infielder; four years in Oakland's minor league system, reaching Triple-A, before retiring at age 29 and pivoting to coaching.</p>
+        </div>
+        <h2>Coaching Timeline</h2>
+        <ul>
+        <li><strong>Miami Marlins (2010–2013)</strong> — Rose through the org as infield/3B coach</li>
+        <li><strong>New York Yankees (2015–2017)</strong> — Third base coach and infield instructor; operated under maximum NYC accountability</li>
+        <li><strong>Houston Astros — Bench Coach (2018–2023)</strong> — Six years under A.J. Hinch and Dusty Baker. Part of five AL West titles, three AL pennants, and the 2022 World Series. Managed in-game decisions alongside Baker's culture-first approach.</li>
+        <li><strong>Manager (Nov 13, 2023 – present)</strong> — Promoted after Baker's retirement. 25th manager in franchise history.</li>
+        </ul>
+        <h2>Managerial Philosophy — Deep Dive</h2>
+        <p><strong>Role clarity:</strong> Every player knows their assignment days in advance. No ambiguity about pinch-hit spots or lineup construction. <strong>Bullpen usage:</strong> Espada deploys his best reliever in highest-leverage moments — not necessarily the 9th inning. He uses save situations as context, not deployment logic. <strong>Starting pitcher patience:</strong> When Javier walked 4 batters in each of his first two starts, Espada kept the hook calm: the Astros work through mechanics together, not with quick pulls. <strong>Analytics integration:</strong> Reviews pitch-shape reports and hitter tendency data before every game, but will override matchup data if player confidence warrants it. <strong>Cultural leadership:</strong> Conducts postgame sessions in both English and Spanish; his Puerto Rican identity creates genuine connection with the roster's large Latin American contingent.</p>
+        <h2>2026 In-Game Tendencies</h2>
+        <div class="section-block"><ul>
+        <li>Aggressive with pinch hitters in high-leverage spots — bench depth is a tool, not a formality</li>
+        <li>Left Abreu in the 9th (4/1) after a pinch-hit HR — Abreu responded with 3 straight K's</li>
+        <li>Does not bunt much — consistent with modern run-expectancy analytics</li>
+        <li>Will steal a base with Altuve or Loperfido in scoring position</li>
+        <li>Double-switches to protect pitchers from batting in key spots</li></ul></div>
+        <h2>Notable Milestones</h2>
+        <div class="section-block">
+        <ul><li><strong>First win = no-hitter:</strong> First manager in MLB history whose first win was a no-hitter — Ronel Blanco, April 1, 2024 vs. TEX.</li>
+        <li><strong>2024 AL West title:</strong> 88-74 in his first full season as manager.</li>
+        <li><strong>World Baseball Classic:</strong> Coached Team Puerto Rico to two silver medals.</li>
+        <li><strong>University of Mobile (Feb 2026):</strong> Ceremonial first pitch at his alma mater — staying connected to his roots.</li></ul>
+        </div>
+        <h2>2026 Context: A Contract Year</h2>
+        <p>Both Espada and GM Dana Brown enter 2026 in the final years of their contracts. Crane has kept quiet on extensions. The 5-3 start — including a 5-game winning streak through April 1 — showed the team's upside. The 11-4 loss at Oakland on April 3 revealed the Javier problem and bullpen vulnerability that Espada will need to manage carefully all season. If the rotation stabilizes and Hader returns in May, this team has October upside. The defining managerial challenge of 2026: nurse a rotation of comeback stories (McCullers, Javier, Imai, Burrows) to health while competing for a division title.</p>`}
+];
+
+const suggestions = [
+    {t:'McCullers Today',d:'How did McCullers look today vs. Jacob Lopez at SAC? Pitch count, curveball command, and any injury concerns?'},
+    {t:'Paredes Return',d:'When is Isaac Paredes returning from the bereavement list? What is his expected activation date and how has Whitcomb done in his absence?'},
+    {t:'Imai After Two Starts',d:'Full breakdown of Tatsuya Imai through two starts: what changed mechanically between his rough debut and the 9-K shutout performance?'},
+    {t:'Hader IL Timeline',d:"What's the latest on Josh Hader's biceps tendinitis recovery? Targeting late April return — any updates from the training staff?"},
+    {t:'Javier Command Crisis',d:"Two starts, same problem: Javier can't find the zone. What are the pitch metrics saying? Is this a mechanical issue or something deeper?"},
+    {t:'Walker\'s Power Upside',d:'Christian Walker hit his first HR of 2026 on April 4. What does his expected production look like over a full season with the Astros lineup around him?'},
+    {t:'AL West Landscape',d:'Full AL West standings check — Rangers at 4-4, Mariners and Angels at 4-5, A\'s at 2-6. What do the next 2 weeks of schedule look like?'},
+    {t:'Week 2 Preview',d:'Series preview for the next series — who does Houston face after the A\'s road trip? What are the key matchups and pitching rotation order?'}
+];
+
+// ===== RENDER =====
+function renderRecaps() {
+    const c = document.getElementById('recapsContainer');
+    c.innerHTML = games.slice(0,4).map((g,i) => {
+        const isPreview = g.wl === 'P';
+        const resultClass = isPreview ? 'style="background:rgba(235,110,31,0.12);color:#eb6e1f;border:1px solid rgba(235,110,31,0.3);"' : `class="recap-result ${g.wl==='W'?'win':'loss'}"`;
+        const resultLabel = isPreview ? 'TODAY' : g.wl;
+        return `
+        <div class="recap-card" onclick="openGame(${i})" ${isPreview?'style="border-color:rgba(235,110,31,0.18)"':''}>
+            <div class="recap-top"><span class="recap-date">${g.date}</span><span ${isPreview?resultClass:`class="recap-result ${g.wl==='W'?'win':'loss'}"`}>${resultLabel}</span></div>
+            <div class="recap-matchup">${g.opp} &nbsp;<span class="score">${g.score}</span></div>
+            <div class="recap-highlight">${g.summary}</div>
+            <div class="click-hint">${isPreview?'Click for preview':'Click for full recap'}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderSpotlight() {
+    const c = document.getElementById('spotlightContainer');
+    const hitters = players.filter(p=>p.type==='hitter').slice(0,4);
+    const pitchers = players.filter(p=>p.type==='pitcher').slice(0,4);
+    const col = (list, label) => `<div style="flex:1"><div style="font-size:11px;color:#5a7a9a;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:700">${label}</div>${list.map(p => playerCard(p)).join('')}</div>`;
+    c.innerHTML = col(hitters,'Hitters') + col(pitchers,'Pitchers');
+}
+
+function playerCard(p) {
+    const bg = p.type==='staff' ? 'linear-gradient(135deg,#3a2a0a,#eb6e1f)' : p.type==='pitcher' ? 'linear-gradient(135deg,#1a3a5c,#2e6b9e)' : 'linear-gradient(135deg,#002d62,#eb6e1f)';
+    const stats = p.stats.map(s => `<div class="player-stat">${s.l==='Note'||s.l==='Role'||s.l.includes('/')?'':`<span style="color:#5a7a9a">${s.l}</span> `}<span class="val">${s.v}</span></div>`).join('');
+    return `<div class="player-card" onclick="openPlayer('${p.id}')">
+        <div class="player-avatar" style="background:${bg}">${p.initials}</div>
+        <div class="player-info"><div class="player-name">${p.name} <span class="player-pos">${p.pos}</span></div><div class="player-stat-row">${stats}</div></div></div>`;
+}
+
+function renderRoster() {
+    const g = document.getElementById('rosterGrid');
+    const groups = [{label:'Lineup',items:players.filter(p=>p.type==='hitter')},{label:'Starting Rotation',items:players.filter(p=>p.type==='pitcher'&&p.pos==='SP')},{label:'Bullpen & Staff',items:[...players.filter(p=>p.type==='pitcher'&&p.pos!=='SP'),...players.filter(p=>p.type==='staff')]}];
+    g.innerHTML = groups.map(gr => `<div class="panel"><div class="panel-header"><span class="panel-title">${gr.label}</span><span class="panel-badge">${gr.items.length}</span></div><div class="panel-body">${gr.items.map(p=>playerCard(p)).join('')}</div></div>`).join('');
+}
+
+function renderSuggestions() {
+    const c = document.getElementById('suggestionsContainer');
+    c.innerHTML = suggestions.map(s => `<div class="suggestion-chip" onclick="useSuggestion(this)"><div class="chip-title">${s.t}</div><div class="chip-desc">${s.d}</div></div>`).join('');
+}
+
+// ===== MODALS =====
+function openGame(i) {
+    const g = games[i];
+    document.getElementById('modalTitle').textContent = `vs. ${g.opp} — ${g.score}`;
+    document.getElementById('modalSubtitle').innerHTML = `${g.date} &nbsp;·&nbsp; ${g.record} &nbsp;·&nbsp; <span class="tag ${g.wl==='W'?'tag-win':'tag-loss'}">${g.wl}</span>`;
+    document.getElementById('modalBody').innerHTML = g.detail;
+    document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openPlayer(id) {
+    const p = players.find(x=>x.id===id);
+    document.getElementById('modalTitle').textContent = p.name;
+    document.getElementById('modalSubtitle').textContent = p.tagline;
+    document.getElementById('modalBody').innerHTML = p.detail;
+    document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+// ===== TABS =====
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+    });
+});
+
+// ===== PROMPT =====
+function savePrompt() {
+    const text = document.getElementById('promptInput').value.trim();
+    if(!text) return;
+    const d = new Date().toISOString().split('T')[0];
+    const blob = new Blob([`# Dashboard Prompt — ${d}\n\n${text}\n\n---\n*Saved from AstroTracker Dashboard*\n`],{type:'text/markdown'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `next-day-prompt-${d}.md`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    const s = document.getElementById('saveStatus'); s.classList.add('show'); setTimeout(()=>s.classList.remove('show'),2500);
+}
+function clearPrompt() { document.getElementById('promptInput').value = ''; }
+function useSuggestion(el) {
+    const desc = el.querySelector('.chip-desc').textContent;
+    const ta = document.getElementById('promptInput');
+    ta.value = ta.value.trim() ? ta.value+'\n\n'+desc : desc; ta.focus();
+}
+
+// ===== RESIZE =====
+const DW=1920;
+function autoResize(){const c=document.getElementById('viewportContainer'),s=document.getElementById('designSurface'),vw=window.innerWidth,vh=window.innerHeight;let cw,ch;if(vw/vh>16/9){ch=vh;cw=ch*(16/9)}else{cw=vw;ch=cw*(9/16)}c.style.width=cw+'px';c.style.height=ch+'px';s.style.transform=`scale(${cw/DW})`}
+autoResize();let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(autoResize,50)});
+
+// ===== INIT =====
+renderRecaps(); renderSpotlight(); renderRoster(); renderSuggestions();
+</script>
+</body>
+</html>
